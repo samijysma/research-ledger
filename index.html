@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Geist', system-ui, -apple-system, sans-serif;
+    background: #F4EFE6;
+    color: #1A1814;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "ss01", "ss02";
+  }
+  .rl-root { padding: 4rem 1.5rem 6rem; }
+  .rl-container { max-width: 680px; margin: 0 auto; }
+
+  .rl-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #8B7E6A;
+    margin-bottom: 0.75rem;
+  }
+  .rl-title {
+    font-family: 'Instrument Serif', serif;
+    
+    font-size: 3.5rem;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    margin: 0 0 0.5rem;
+    color: #1A1814;
+  }
+  .rl-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: #8B7E6A;
+    letter-spacing: 0.05em;
+    margin-bottom: 2rem;
+  }
+  .rl-sub .dot { display: inline-block; margin: 0 0.6em; opacity: 0.5; }
+
+  .rl-tabs {
+    display: flex;
+    gap: 1.75rem;
+    margin-bottom: 2.5rem;
+    border-bottom: 1px solid #D9D2C3;
+  }
+  .rl-tab {
+    background: none;
+    border: none;
+    padding: 0 0 0.75rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #8B7E6A;
+    cursor: pointer;
+    position: relative;
+    transition: color 0.2s;
+  }
+  .rl-tab:hover { color: #1A1814; }
+  .rl-tab.active { color: #1A1814; }
+  .rl-tab.active::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: -1px;
+    height: 1px;
+    background: #8B2C1F;
+  }
+
+  .rl-add-project {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid #D9D2C3;
+    margin-bottom: 2.5rem;
+    transition: border-color 0.2s;
+  }
+  .rl-add-project:focus-within { border-color: #1A1814; }
+  .rl-add-project .plus {
+    font-family: 'Instrument Serif', serif;
+    
+    color: #8B7E6A;
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+  .rl-add-project input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: 'Instrument Serif', serif;
+    font-size: 1.5rem;
+    color: #1A1814;
+    padding: 0.25rem 0;
+  }
+  .rl-add-project input::placeholder { color: #B5A993;  }
+  .rl-add-project button {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    background: none;
+    border: none;
+    color: #8B2C1F;
+    cursor: pointer;
+    padding: 0.5rem 0;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .rl-add-project:focus-within button,
+  .rl-add-project input:not(:placeholder-shown) ~ button {
+    opacity: 1;
+  }
+  .rl-add-project button:hover { color: #1A1814; }
+
+  .rl-project {
+    border-bottom: 1px solid #E5DECF;
+    padding: 1.5rem 0;
+    position: relative;
+  }
+  .rl-project:last-child { border-bottom: none; }
+
+  .rl-project-row {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    cursor: pointer;
+    user-select: none;
+    padding-right: 2rem;
+  }
+  .rl-project-row .numeral {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: #B5A993;
+    letter-spacing: 0.1em;
+    width: 2.5rem;
+    flex-shrink: 0;
+    padding-top: 0.5rem;
+  }
+  .rl-project-row .chevron {
+    color: #B5A993;
+    transition: transform 0.25s ease, color 0.2s;
+    flex-shrink: 0;
+    margin-right: 0.25rem;
+    align-self: center;
+    display: inline-flex;
+  }
+  .rl-project-row.expanded .chevron { transform: rotate(90deg); color: #8B2C1F; }
+
+  .rl-project-name {
+    font-family: 'Instrument Serif', serif;
+    font-size: 1.875rem;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    flex: 1;
+    color: #1A1814;
+    transition: color 0.2s;
+    word-break: break-word;
+  }
+  .rl-project-row:hover .rl-project-name { color: #8B2C1F; }
+  .rl-project-row.expanded .rl-project-name {  }
+
+  .rl-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: #8B7E6A;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+    padding-top: 0.6rem;
+  }
+  .rl-count .done { color: #B5A993; }
+
+  .rl-delete-project {
+    position: absolute;
+    top: 1.6rem;
+    right: 0;
+    background: none;
+    border: none;
+    color: #B5A993;
+    cursor: pointer;
+    padding: 0.25rem;
+    opacity: 0;
+    transition: opacity 0.2s, color 0.2s;
+    display: flex;
+    align-items: center;
+  }
+  .rl-project:hover .rl-delete-project { opacity: 1; }
+  .rl-delete-project:hover { color: #8B2C1F; }
+
+  .rl-panel {
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.3s ease, margin-top 0.3s ease, opacity 0.3s ease;
+    opacity: 0;
+  }
+  .rl-panel.open {
+    max-height: 9999px;
+    margin-top: 1.25rem;
+    opacity: 1;
+  }
+  .rl-panel-inner { padding-left: 3.5rem; }
+
+  .rl-todo {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.55rem 2rem 0.55rem 0;
+    position: relative;
+    border-bottom: 1px dotted #E5DECF;
+  }
+  .rl-todo:last-of-type { border-bottom: none; }
+
+  .rl-check {
+    flex-shrink: 0;
+    width: 1.05rem;
+    height: 1.05rem;
+    border: 1px solid #B5A993;
+    border-radius: 2px;
+    cursor: pointer;
+    background: transparent;
+    padding: 0;
+    margin-top: 0.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .rl-check:hover { border-color: #8B2C1F; }
+  .rl-check.done { background: #8B2C1F; border-color: #8B2C1F; }
+  .rl-check.done::after {
+    content: '';
+    width: 0.55rem;
+    height: 0.3rem;
+    border-left: 1.5px solid #F4EFE6;
+    border-bottom: 1.5px solid #F4EFE6;
+    transform: rotate(-45deg) translate(1px, -1px);
+  }
+
+  .rl-todo-text {
+    flex: 1;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: #1A1814;
+    transition: color 0.2s;
+    word-break: break-word;
+  }
+  .rl-todo-text.done {
+    color: #B5A993;
+    text-decoration: line-through;
+    text-decoration-color: #B5A993;
+  }
+
+  .rl-urg {
+    flex-shrink: 0;
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 999px;
+    border: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin-top: 0.05rem;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .rl-urg:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 2px rgba(139, 44, 31, 0.15);
+  }
+  .rl-urg.static { cursor: default; }
+  .rl-urg.static:hover { transform: none; box-shadow: none; }
+  .rl-urg-5 { background: #8B2C1F; color: #F4EFE6; }
+  .rl-urg-4 { background: #B5563D; color: #F4EFE6; }
+  .rl-urg-3 { background: #D9D2C3; color: #5C5448; }
+  .rl-urg-2 { background: transparent; color: #8B7E6A; border: 1px solid #D9D2C3; }
+  .rl-urg-1 { background: transparent; color: #B5A993; border: 1px dashed #D9D2C3; }
+
+  .rl-delete-todo {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: #B5A993;
+    cursor: pointer;
+    padding: 0.25rem;
+    opacity: 0;
+    transition: opacity 0.15s, color 0.15s;
+    display: flex;
+    align-items: center;
+  }
+  .rl-todo:hover .rl-delete-todo { opacity: 1; }
+  .rl-delete-todo:hover { color: #8B2C1F; }
+
+  .rl-add-todo {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin-top: 0.85rem;
+    padding: 0.4rem 0;
+  }
+  .rl-add-todo .plus {
+    color: #B5A993;
+    font-family: 'Instrument Serif', serif;
+    font-size: 1.1rem;
+    line-height: 1;
+    margin-top: 0.1rem;
+  }
+  .rl-add-todo input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-family: 'Geist', sans-serif;
+    font-size: 0.95rem;
+    color: #1A1814;
+    padding: 0.25rem 0;
+    border-bottom: 1px dotted transparent;
+    transition: border-color 0.2s;
+  }
+  .rl-add-todo input:focus { border-bottom-color: #D9D2C3; }
+  .rl-add-todo input::placeholder { color: #B5A993;  }
+
+  .rl-empty-todos {
+    font-family: 'Instrument Serif', serif;
+    
+    color: #B5A993;
+    font-size: 1rem;
+    padding: 0.5rem 0;
+  }
+  .rl-empty-state {
+    font-family: 'Instrument Serif', serif;
+    
+    color: #B5A993;
+    text-align: center;
+    padding: 3rem 0;
+    font-size: 1.1rem;
+    line-height: 1.6;
+  }
+
+  .rl-tier { margin-bottom: 2.5rem; }
+  .rl-tier-header {
+    display: flex;
+    align-items: baseline;
+    gap: 0.85rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid #E5DECF;
+    margin-bottom: 0.5rem;
+  }
+  .rl-tier-header .label {
+    font-family: 'Instrument Serif', serif;
+    
+    font-size: 1.5rem;
+    color: #1A1814;
+  }
+  .rl-tier-header .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: #8B7E6A;
+    letter-spacing: 0.1em;
+    margin-left: auto;
+  }
+  .rl-queue-body { flex: 1; min-width: 0; }
+  .rl-queue-body .project-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #8B7E6A;
+    margin-top: 0.2rem;
+    display: block;
+  }
+  .rl-completed-section {
+    margin-top: 3.5rem;
+    padding-top: 2rem;
+    border-top: 1px dashed #D9D2C3;
+  }
+  .rl-completed-header {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #8B7E6A;
+    margin-bottom: 1rem;
+  }
+
+  .rl-footer {
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #D9D2C3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    color: #8B7E6A;
+  }
+  .rl-footer .stats { text-transform: uppercase; }
+  .rl-reset {
+    background: none;
+    border: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #8B7E6A;
+    cursor: pointer;
+    padding: 0.4rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: color 0.2s;
+  }
+  .rl-reset:hover { color: #8B2C1F; }
+  .rl-reset.confirm { color: #8B2C1F; }
+
+  @media (max-width: 600px) {
+    .rl-root { padding: 2.5rem 1.25rem 4rem; }
+    .rl-title { font-size: 2.75rem; }
+    .rl-project-name { font-size: 1.5rem; }
+    .rl-panel-inner { padding-left: 2.5rem; }
+    .rl-project-row .numeral { width: 2rem; font-size: 0.65rem; }
+    .rl-tabs { gap: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+<div id="app" class="rl-root"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  const STORAGE_KEY = 'research-ledger-v1';
+  const URGENCY_LABELS = { 5: 'Critical', 4: 'High', 3: 'Standard', 2: 'Low', 1: 'Someday' };
+
+  const ICONS = {
+    chevron: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
+    trashLg: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1.1-.9 2-2 2H7c-1.1 0-2-.9-2-2V6"/><path d="M8 6V4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v2"/></svg>',
+    trashSm: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1.1-.9 2-2 2H7c-1.1 0-2-.9-2-2V6"/><path d="M8 6V4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2v2"/></svg>',
+    rotate: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>'
+  };
+
+  // State
+  const state = {
+    projects: [],
+    expandedIds: new Set(),
+    view: 'projects',
+    confirmReset: false
+  };
+
+  // Persistence
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      state.projects = (data.projects || []).map(p => ({
+        id: p.id,
+        name: p.name,
+        todos: (p.todos || []).map(t => ({
+          id: t.id,
+          text: t.text,
+          done: !!t.done,
+          urgency: typeof t.urgency === 'number' ? t.urgency : 3
+        }))
+      }));
+      state.expandedIds = new Set(data.expandedIds || []);
+    } catch (e) {
+      console.warn('Could not load saved data:', e);
+    }
+  }
+
+  function save() {
+    try {
+      const data = {
+        projects: state.projects,
+        expandedIds: Array.from(state.expandedIds)
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (e) {
+      console.warn('Could not save data:', e);
+    }
+  }
+
+  // Utilities
+  function uid(prefix) {
+    return prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+  }
+
+  function toRoman(n) {
+    const map = [['M',1000],['CM',900],['D',500],['CD',400],['C',100],['XC',90],['L',50],['XL',40],['X',10],['IX',9],['V',5],['IV',4],['I',1]];
+    let num = n + 1, out = '';
+    for (const [r, v] of map) { while (num >= v) { out += r; num -= v; } }
+    return out;
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+
+  // Mutations (exposed globally for inline handlers)
+  window.addProject = function() {
+    const input = document.querySelector('[data-input-key="new-project"]');
+    if (!input) return;
+    const name = input.value.trim();
+    if (!name) return;
+    const proj = { id: uid('p'), name, todos: [] };
+    state.projects.push(proj);
+    state.expandedIds.add(proj.id);
+    input.value = '';
+    save();
+    render();
+    const focused = document.querySelector('[data-input-key="new-project"]');
+    focused && focused.focus();
+  };
+
+  window.deleteProject = function(id) {
+    state.projects = state.projects.filter(p => p.id !== id);
+    state.expandedIds.delete(id);
+    save();
+    render();
+  };
+
+  window.toggleExpanded = function(id) {
+    if (state.expandedIds.has(id)) state.expandedIds.delete(id);
+    else state.expandedIds.add(id);
+    save();
+    // Targeted DOM update so the panel animates
+    const projEl = document.querySelector('[data-project-id="' + id + '"]');
+    if (projEl) {
+      projEl.querySelector('.rl-project-row')?.classList.toggle('expanded');
+      projEl.querySelector('.rl-panel')?.classList.toggle('open');
+    }
+  };
+
+  window.addTodo = function(projectId) {
+    const input = document.querySelector('[data-input-key="todo-' + projectId + '"]');
+    if (!input) return;
+    const text = input.value.trim();
+    if (!text) return;
+    const proj = state.projects.find(p => p.id === projectId);
+    if (!proj) return;
+    proj.todos.push({ id: uid('t'), text, done: false, urgency: 3 });
+    input.value = '';
+    save();
+    render();
+    const focused = document.querySelector('[data-input-key="todo-' + projectId + '"]');
+    focused && focused.focus();
+  };
+
+  window.toggleTodo = function(projectId, todoId) {
+    const proj = state.projects.find(p => p.id === projectId);
+    if (!proj) return;
+    const t = proj.todos.find(t => t.id === todoId);
+    if (!t) return;
+    t.done = !t.done;
+    save();
+    render();
+  };
+
+  window.deleteTodo = function(projectId, todoId) {
+    const proj = state.projects.find(p => p.id === projectId);
+    if (!proj) return;
+    proj.todos = proj.todos.filter(t => t.id !== todoId);
+    save();
+    render();
+  };
+
+  window.cycleUrgency = function(projectId, todoId) {
+    const proj = state.projects.find(p => p.id === projectId);
+    if (!proj) return;
+    const t = proj.todos.find(t => t.id === todoId);
+    if (!t) return;
+    let next = (t.urgency || 3) + 1;
+    if (next > 5) next = 1;
+    t.urgency = next;
+    save();
+    render();
+  };
+
+  window.setView = function(v) {
+    state.view = v;
+    render();
+  };
+
+  window.handleProjectKey = function(e) {
+    if (e.key === 'Enter') { e.preventDefault(); window.addProject(); }
+  };
+  window.handleTodoKey = function(e, projectId) {
+    if (e.key === 'Enter') { e.preventDefault(); window.addTodo(projectId); }
+  };
+
+  window.handleReset = function() {
+    if (!state.confirmReset) {
+      state.confirmReset = true;
+      render();
+      return;
+    }
+    state.projects = [];
+    state.expandedIds = new Set();
+    state.confirmReset = false;
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    render();
+  };
+
+  window.cancelReset = function() {
+    if (state.confirmReset) {
+      state.confirmReset = false;
+      render();
+    }
+  };
+
+  // Rendering helpers
+  function urgencyPill(urgency, projectId, todoId, interactive) {
+    const u = urgency || 3;
+    const cls = 'rl-urg rl-urg-' + u + (interactive ? '' : ' static');
+    const click = interactive
+      ? ' onclick="event.stopPropagation();cycleUrgency(\'' + projectId + '\',\'' + todoId + '\')"'
+      : '';
+    const title = URGENCY_LABELS[u] + (interactive ? ' — click to change' : '');
+    return '<button class="' + cls + '"' + click + ' title="' + esc(title) + '"'
+      + (interactive ? '' : ' tabindex="-1"') + '>' + u + '</button>';
+  }
+
+  function todoRow(todo, projectId, projectName) {
+    const checkClass = 'rl-check' + (todo.done ? ' done' : '');
+    const textClass = 'rl-todo-text' + (todo.done ? ' done' : '');
+    const projTag = projectName
+      ? '<span class="project-tag">' + esc(projectName) + '</span>'
+      : '';
+    const body = projectName
+      ? '<div class="rl-queue-body"><span class="' + textClass + '" style="display:block">'
+          + esc(todo.text) + '</span>' + projTag + '</div>'
+      : '<span class="' + textClass + '">' + esc(todo.text) + '</span>';
+    return '<div class="rl-todo">'
+      + '<button class="' + checkClass + '" onclick="toggleTodo(\'' + projectId + '\',\'' + todo.id + '\')" aria-label="Toggle"></button>'
+      + body
+      + urgencyPill(todo.urgency, projectId, todo.id, true)
+      + '<button class="rl-delete-todo" onclick="deleteTodo(\'' + projectId + '\',\'' + todo.id + '\')" title="Delete task">' + ICONS.trashSm + '</button>'
+      + '</div>';
+  }
+
+  function buildProjectsView() {
+    if (state.projects.length === 0) {
+      return '<div class="rl-empty-state">No projects yet.<br>Begin by naming one above.</div>';
+    }
+    let html = '';
+    state.projects.forEach((project, idx) => {
+      const isOpen = state.expandedIds.has(project.id);
+      const openCount = project.todos.filter(t => !t.done).length;
+      const doneCount = project.todos.filter(t => t.done).length;
+      html += '<div class="rl-project" data-project-id="' + project.id + '">';
+      html += '<div class="' + (isOpen ? 'rl-project-row expanded' : 'rl-project-row') + '" onclick="toggleExpanded(\'' + project.id + '\')">';
+      html += '<span class="numeral">' + toRoman(idx) + '</span>';
+      html += '<span class="chevron">' + ICONS.chevron + '</span>';
+      html += '<span class="rl-project-name">' + esc(project.name) + '</span>';
+      html += '<span class="rl-count">' + openCount;
+      if (doneCount > 0) html += '<span class="done"> / ' + doneCount + '</span>';
+      html += '</span>';
+      html += '</div>';
+      html += '<button class="rl-delete-project" onclick="event.stopPropagation();deleteProject(\'' + project.id + '\')" title="Delete project">' + ICONS.trashLg + '</button>';
+      html += '<div class="' + (isOpen ? 'rl-panel open' : 'rl-panel') + '">';
+      html += '<div class="rl-panel-inner">';
+      if (project.todos.length === 0) {
+        html += '<div class="rl-empty-todos">No tasks yet.</div>';
+      } else {
+        project.todos.forEach(t => { html += todoRow(t, project.id, null); });
+      }
+      html += '<div class="rl-add-todo">';
+      html += '<span class="plus">+</span>';
+      html += '<input type="text" placeholder="Add a task…" data-input-key="todo-' + project.id + '" onkeydown="handleTodoKey(event,\'' + project.id + '\')">';
+      html += '</div>';
+      html += '</div></div></div>';
+    });
+    return html;
+  }
+
+  function buildQueueView() {
+    const allTasks = [];
+    state.projects.forEach(p => {
+      p.todos.forEach(t => {
+        allTasks.push(Object.assign({}, t, { projectId: p.id, projectName: p.name }));
+      });
+    });
+    if (allTasks.length === 0) {
+      return '<div class="rl-empty-state">Nothing in the queue.<br>Add tasks under a project to see them here.</div>';
+    }
+    const tiers = [5,4,3,2,1].map(level => ({
+      level,
+      label: URGENCY_LABELS[level],
+      items: allTasks.filter(t => !t.done && (t.urgency || 3) === level)
+    }));
+    const completed = allTasks.filter(t => t.done);
+    let html = '';
+    const anyOpen = tiers.some(t => t.items.length > 0);
+    if (!anyOpen && completed.length > 0) {
+      html += '<div class="rl-empty-state">All open tasks done.<br><span style="font-size:0.9rem">Completed items below.</span></div>';
+    }
+    tiers.forEach(tier => {
+      if (tier.items.length === 0) return;
+      html += '<div class="rl-tier">';
+      html += '<div class="rl-tier-header">';
+      html += urgencyPill(tier.level, '', '', false);
+      html += '<span class="label">' + tier.label + '</span>';
+      html += '<span class="meta">' + tier.items.length + '</span>';
+      html += '</div>';
+      tier.items.forEach(t => { html += todoRow(t, t.projectId, t.projectName); });
+      html += '</div>';
+    });
+    if (completed.length > 0) {
+      html += '<div class="rl-completed-section">';
+      html += '<div class="rl-completed-header">Completed · ' + completed.length + '</div>';
+      completed.forEach(t => { html += todoRow(t, t.projectId, t.projectName); });
+      html += '</div>';
+    }
+    return html;
+  }
+
+  function buildHTML() {
+    const totalOpen = state.projects.reduce((s, p) => s + p.todos.filter(t => !t.done).length, 0);
+    const totalDone = state.projects.reduce((s, p) => s + p.todos.filter(t => t.done).length, 0);
+    let html = '<div class="rl-container">';
+    html += '<div class="rl-eyebrow">Research · Ledger</div>';
+    html += '<h1 class="rl-title">' + (state.view === 'projects' ? 'Projects' : 'Queue') + '</h1>';
+    html += '<div class="rl-sub">' + state.projects.length + ' '
+      + (state.projects.length === 1 ? 'project' : 'projects')
+      + '<span class="dot">·</span>' + totalOpen + ' open'
+      + '<span class="dot">·</span>' + totalDone + ' done</div>';
+
+    html += '<div class="rl-tabs">';
+    html += '<button class="rl-tab' + (state.view === 'projects' ? ' active' : '') + '" onclick="setView(\'projects\')">By Project</button>';
+    html += '<button class="rl-tab' + (state.view === 'queue' ? ' active' : '') + '" onclick="setView(\'queue\')">By Urgency</button>';
+    html += '</div>';
+
+    if (state.view === 'projects') {
+      html += '<div class="rl-add-project">';
+      html += '<span class="plus">+</span>';
+      html += '<input type="text" placeholder="Name a new research project…" data-input-key="new-project" onkeydown="handleProjectKey(event)">';
+      html += '<button onclick="addProject()">Add</button>';
+      html += '</div>';
+      html += buildProjectsView();
+    } else {
+      html += buildQueueView();
+    }
+
+    html += '<div class="rl-footer">';
+    html += '<span class="stats">Stored in your browser · persists between sessions</span>';
+    if (state.projects.length > 0) {
+      const cls = 'rl-reset' + (state.confirmReset ? ' confirm' : '');
+      const label = state.confirmReset ? 'Confirm reset?' : 'Reset';
+      html += '<button class="' + cls + '" onclick="handleReset()" onblur="cancelReset()">' + ICONS.rotate + ' ' + label + '</button>';
+    }
+    html += '</div>';
+    html += '</div>';
+    return html;
+  }
+
+  function render() {
+    // Capture input state + focus to restore after innerHTML swap
+    const captured = {};
+    document.querySelectorAll('input[data-input-key]').forEach(el => {
+      captured[el.dataset.inputKey] = el.value;
+    });
+    const activeKey = document.activeElement && document.activeElement.dataset
+      ? document.activeElement.dataset.inputKey : null;
+    const selStart = activeKey && document.activeElement.selectionStart;
+
+    document.getElementById('app').innerHTML = buildHTML();
+
+    // Restore values
+    document.querySelectorAll('input[data-input-key]').forEach(el => {
+      const v = captured[el.dataset.inputKey];
+      if (v !== undefined) el.value = v;
+    });
+    // Restore focus
+    if (activeKey) {
+      const el = document.querySelector('[data-input-key="' + activeKey + '"]');
+      if (el) {
+        el.focus();
+        if (typeof selStart === 'number' && el.setSelectionRange) {
+          try { el.setSelectionRange(selStart, selStart); } catch (e) {}
+        }
+      }
+    }
+  }
+
+  // Init
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
